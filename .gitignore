@@ -1,41 +1,2282 @@
-# Compiled Lua sources
-luac.out
 
-# luarocks build files
-*.src.rock
-*.zip
-*.tar.gz
+pcall(function() game.Players.LocalPlayer.Kick = function() end end)
+local Player = game.Players.LocalPlayer
+local HttpService = game:GetService("HttpService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local isMobile = UserInputService.TouchEnabled
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "IceMenu"
+screenGui.Parent = Player:WaitForChild("PlayerGui")
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.ResetOnSpawn = false
+local scaleMultiplier = isMobile and 0.8 or 1
+local buttonHeight = isMobile and 50 or 40
+local fontSize = isMobile and 16 or 14
+local guiVisivel = true
 
-# Object files
-*.o
-*.os
-*.ko
-*.obj
-*.elf
+-- VariÃ¡veis globais para as funÃ§Ãµes
+local autoFarmPecasAtivo = false
+local aimbotAtivo = false
+local protecaoVidaAtiva = false
+local autoCL = false
+local antiQuedaAtivo = false
+local revistarAtivo = false
+local teleportAtivo = false
+local ESPenabled = {Nome=false, Team=false, Vida=false, Corpo=false, Inventario=false, Staff=false}
+local staffPalavras = {"admin","mod","staff","owner","dev","dono","adm"}
+_G.SavedPosition = nil
 
-# Precompiled Headers
-*.gch
-*.pch
+-- VariÃ¡veis para Hitbox
+local hitboxAtivado = false
+local hitboxSize = Vector3.new(5, 5, 5)
 
-# Libraries
-*.lib
-*.a
-*.la
-*.lo
-*.def
-*.exp
+-- VariÃ¡veis para ESP InventÃ¡rio
+local inventoryESPData = {}
+local espSettings = {
+    showInventory = false
+}
 
-# Shared objects (inc. Windows DLLs)
-*.dll
-*.so
-*.so.*
-*.dylib
+-- VariÃ¡veis para Nitro
+local forcaNitro = 50
+local nitroConnection = nil
+local nitroAtivado = false
 
-# Executables
-*.exe
-*.out
-*.app
-*.i*86
-*.x86_64
-*.hex
+-- Sistema de notificaÃ§Ã£o
+local notifContainer = Instance.new("Frame")
+notifContainer.Name = "NotificationContainer"
+notifContainer.Parent = screenGui
+notifContainer.BackgroundTransparency = 1
+notifContainer.Position = UDim2.new(1, -320, 0, 20)
+notifContainer.Size = UDim2.new(0, 300, 1, -40)
+notifContainer.ZIndex = 1000
 
+local notifLayout = Instance.new("UIListLayout")
+notifLayout.Parent = notifContainer
+notifLayout.SortOrder = Enum.SortOrder.LayoutOrder
+notifLayout.Padding = UDim.new(0, 10)
+notifLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+
+local function notificar(titulo, texto, duracao)
+    duracao = duracao or 3
+    local notifFrame = Instance.new("Frame")      
+    notifFrame.Parent = notifContainer      
+    notifFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)      
+    notifFrame.BorderSizePixel = 0      
+    notifFrame.Size = UDim2.new(1, 0, 0, 90)      
+    notifFrame.ClipsDescendants = true      
+    notifFrame.Position = UDim2.new(1, 50, 0, 0)      
+    notifFrame.ZIndex = 1000
+    
+    local corner = Instance.new("UICorner")        
+    corner.CornerRadius = UDim.new(0, 10)        
+    corner.Parent = notifFrame        
+    
+    local gradient = Instance.new("UIGradient")        
+    gradient.Color = ColorSequence.new{        
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(240, 240, 245)),        
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(230, 230, 235))        
+    }        
+    gradient.Rotation = 45        
+    gradient.Parent = notifFrame        
+    
+    local barra = Instance.new("Frame")        
+    barra.Parent = notifFrame        
+    barra.BackgroundColor3 = Color3.fromRGB(0, 100, 200)        
+    barra.BorderSizePixel = 0        
+    barra.Size = UDim2.new(0, 5, 1, 0)        
+    barra.ZIndex = 1001
+    
+    local barraCorner = Instance.new("UICorner")        
+    barraCorner.CornerRadius = UDim.new(0, 10)        
+    barraCorner.Parent = barra        
+    
+    local barraGradient = Instance.new("UIGradient")        
+    barraGradient.Color = ColorSequence.new{        
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 100, 200)),        
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 150, 255))        
+    }        
+    barraGradient.Rotation = 90        
+    barraGradient.Parent = barra        
+    
+    local iconFrame = Instance.new("Frame")        
+    iconFrame.Parent = notifFrame        
+    iconFrame.BackgroundColor3 = Color3.fromRGB(0, 100, 200)        
+    iconFrame.Position = UDim2.new(0, 15, 0, 12)        
+    iconFrame.Size = UDim2.new(0, 40, 0, 40)        
+    iconFrame.ZIndex = 1001
+    
+    local iconCorner = Instance.new("UICorner")        
+    iconCorner.CornerRadius = UDim.new(0, 8)        
+    iconCorner.Parent = iconFrame       
+    
+    local iconLabel = Instance.new("TextLabel")        
+    iconLabel.Parent = iconFrame        
+    iconLabel.BackgroundTransparency = 1        
+    iconLabel.Size = UDim2.new(1, 0, 1, 0)        
+    iconLabel.Font = Enum.Font.GothamBold        
+    iconLabel.Text = "ðŸ§Š"        
+    iconLabel.TextColor3 = Color3.fromRGB(255, 255, 255)        
+    iconLabel.TextSize = 24        
+    iconLabel.ZIndex = 1002
+    
+    local tituloLabel = Instance.new("TextLabel")        
+    tituloLabel.Parent = notifFrame        
+    tituloLabel.BackgroundTransparency = 1        
+    tituloLabel.Position = UDim2.new(0, 65, 0, 12)        
+    tituloLabel.Size = UDim2.new(1, -75, 0, 22)        
+    tituloLabel.Font = Enum.Font.GothamBold        
+    tituloLabel.Text = titulo        
+    tituloLabel.TextColor3 = Color3.fromRGB(0, 0, 0)        
+    tituloLabel.TextSize = 15        
+    tituloLabel.TextXAlignment = Enum.TextXAlignment.Left        
+    tituloLabel.ZIndex = 1002
+    
+    local textoLabel = Instance.new("TextLabel")        
+    textoLabel.Parent = notifFrame        
+    textoLabel.BackgroundTransparency = 1        
+    textoLabel.Position = UDim2.new(0, 65, 0, 38)        
+    textoLabel.Size = UDim2.new(1, -75, 0, 40)        
+    textoLabel.Font = Enum.Font.Gotham        
+    textoLabel.Text = texto        
+    textoLabel.TextColor3 = Color3.fromRGB(80, 80, 90)        
+    textoLabel.TextSize = 13        
+    textoLabel.TextXAlignment = Enum.TextXAlignment.Left        
+    textoLabel.TextYAlignment = Enum.TextYAlignment.Top        
+    textoLabel.TextWrapped = true        
+    textoLabel.ZIndex = 1002
+    
+    local progressBar = Instance.new("Frame")        
+    progressBar.Parent = notifFrame        
+    progressBar.BackgroundColor3 = Color3.fromRGB(0, 100, 200)        
+    progressBar.BorderSizePixel = 0        
+    progressBar.Position = UDim2.new(0, 10, 1, -4)        
+    progressBar.Size = UDim2.new(1, -20, 0, 3)        
+    progressBar.ZIndex = 1001
+    
+    local progressCorner = Instance.new("UICorner")        
+    progressCorner.CornerRadius = UDim.new(1, 0)        
+    progressCorner.Parent = progressBar        
+    
+    notifFrame:TweenPosition(        
+        UDim2.new(1, 0, 0, 0),        
+        Enum.EasingDirection.Out,        
+        Enum.EasingStyle.Back,        
+        0.6,        
+        true        
+    )        
+    
+    progressBar:TweenSize(        
+        UDim2.new(0, 0, 0, 3),        
+        Enum.EasingDirection.InOut,        
+        Enum.EasingStyle.Linear,        
+        duracao,        
+        true        
+    )        
+    
+    task.delay(duracao, function()        
+        notifFrame:TweenPosition(        
+            UDim2.new(1, 350, 0, 0),        
+            Enum.EasingDirection.In,        
+            Enum.EasingStyle.Quad,        
+            0.4,        
+            true,        
+            function()        
+                notifFrame:Destroy()        
+            end        
+        )        
+    end)
+end
+
+-- Interface principal
+local mainContainer = Instance.new("Frame")
+mainContainer.Name = "MainContainer"
+mainContainer.Parent = screenGui
+mainContainer.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+mainContainer.BackgroundTransparency = 0.05
+mainContainer.Position = UDim2.new(0.5, 0, 0.5, 0)
+mainContainer.Size = UDim2.new(0, 750 * scaleMultiplier, 0, 500 * scaleMultiplier)
+mainContainer.AnchorPoint = Vector2.new(0.5, 0.5)
+mainContainer.ClipsDescendants = true
+mainContainer.ZIndex = 1
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 12)
+mainCorner.Parent = mainContainer
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Parent = mainContainer
+mainStroke.Color = Color3.fromRGB(0, 100, 200)
+mainStroke.Thickness = 2
+mainStroke.Transparency = 0.7
+
+local dragFrame = Instance.new("Frame")
+dragFrame.Name = "DragFrame"
+dragFrame.Parent = mainContainer
+dragFrame.BackgroundTransparency = 1
+dragFrame.Size = UDim2.new(1, 0, 0, 60)
+dragFrame.ZIndex = 10
+
+local selecionaraba = Instance.new("ScrollingFrame")
+selecionaraba.Name = "selecionaraba"
+selecionaraba.Parent = mainContainer
+selecionaraba.BackgroundColor3 = Color3.fromRGB(240, 240, 245)
+selecionaraba.BackgroundTransparency = 0.1
+selecionaraba.BorderSizePixel = 0
+selecionaraba.Position = UDim2.new(0, 0, 0, 80)
+selecionaraba.Size = UDim2.new(0, 150 * scaleMultiplier, 0, 340 * scaleMultiplier)
+selecionaraba.CanvasSize = UDim2.new(0, 0, 0, 0)
+selecionaraba.ScrollBarThickness = 4
+selecionaraba.ScrollBarImageColor3 = Color3.fromRGB(0, 100, 200)
+selecionaraba.VerticalScrollBarInset = Enum.ScrollBarInset.Always
+selecionaraba.ZIndex = 5
+
+local UICorner_2 = Instance.new("UICorner")
+UICorner_2.CornerRadius = UDim.new(0, 8)
+UICorner_2.Parent = selecionaraba
+
+local enfeite = Instance.new("Frame")
+enfeite.Name = "enfeite"
+enfeite.Parent = selecionaraba
+enfeite.BackgroundColor3 = Color3.fromRGB(0, 100, 200)
+enfeite.BackgroundTransparency = 0.3
+enfeite.BorderSizePixel = 0
+enfeite.Position = UDim2.new(0.0583333336, 0, 0.05, 0)
+enfeite.Size = UDim2.new(0, 140 * scaleMultiplier, 0, 1.5)
+Instance.new("UICorner", enfeite)
+
+local abaLayout = Instance.new("UIListLayout")
+abaLayout.Parent = selecionaraba
+abaLayout.SortOrder = Enum.SortOrder.LayoutOrder
+abaLayout.Padding = UDim.new(0, 5)
+
+local head = Instance.new("Frame")
+head.Name = "head"
+head.Parent = mainContainer
+head.BackgroundColor3 = Color3.fromRGB(250, 250, 255)
+head.BackgroundTransparency = 0.1
+head.BorderSizePixel = 0
+head.Position = UDim2.new(0, 0, 0, 0)
+head.Size = UDim2.new(0, 150 * scaleMultiplier, 0, 80 * scaleMultiplier)
+head.ZIndex = 5
+
+local UICorner_3 = Instance.new("UICorner")
+UICorner_3.CornerRadius = UDim.new(0, 8)
+UICorner_3.Parent = head
+
+local iceimagem = Instance.new("ImageButton")
+iceimagem.Name = "iceimagem"
+iceimagem.Parent = head
+iceimagem.BackgroundTransparency = 1
+iceimagem.Position = UDim2.new(0.1, 0, 0.1, 0)
+iceimagem.Size = UDim2.new(0, 50 * scaleMultiplier, 0, 50 * scaleMultiplier)
+iceimagem.Image = "rbxassetid://104305180176353"
+iceimagem.ScaleType = Enum.ScaleType.Fit
+iceimagem.ZIndex = 6
+
+local nome = Instance.new("TextLabel")
+nome.Name = "nome"
+nome.Parent = head
+nome.BackgroundTransparency = 1
+nome.Position = UDim2.new(0, 0, 0.65, 0)
+nome.Size = UDim2.new(1, 0, 0, 25 * scaleMultiplier)
+nome.Font = Enum.Font.GothamBold
+nome.Text = "ICE MENU"
+nome.TextColor3 = Color3.fromRGB(0, 100, 200)
+nome.TextSize = 16
+nome.TextScaled = false
+nome.ZIndex = 6
+
+-- FunÃ§Ã£o para criar botÃµes de aba
+local function criarBotaoAba(nome, posicaoY, iconeId)
+    local botao = Instance.new("TextButton")
+    botao.Name = nome:lower()
+    botao.Parent = selecionaraba
+    botao.BackgroundColor3 = Color3.fromRGB(230, 230, 235)
+    botao.BackgroundTransparency = 0.3
+    botao.BorderSizePixel = 0
+    botao.Position = UDim2.new(0.05, 0, posicaoY, 0)
+    botao.Size = UDim2.new(0.9, 0, 0, 35 * scaleMultiplier)
+    botao.Font = Enum.Font.Gotham
+    botao.Text = nome
+    botao.TextColor3 = Color3.fromRGB(60, 60, 70)
+    botao.TextSize = fontSize - 1
+    botao.TextWrapped = true
+    botao.ZIndex = 6
+    
+    local botaoCorner = Instance.new("UICorner")    
+    botaoCorner.CornerRadius = UDim.new(0, 6)    
+    botaoCorner.Parent = botao    
+    
+    local icone = Instance.new("ImageLabel")    
+    icone.Parent = botao    
+    icone.BackgroundTransparency = 1    
+    icone.Position = UDim2.new(0.05, 0, 0.2, 0)    
+    icone.Size = UDim2.new(0, 20 * scaleMultiplier, 0, 20 * scaleMultiplier)    
+    icone.Image = iconeId    
+    icone.ImageColor3 = Color3.fromRGB(0, 100, 200)    
+    icone.ZIndex = 6
+    
+    botao.MouseEnter:Connect(function()    
+        botao.BackgroundColor3 = Color3.fromRGB(220, 220, 225)    
+    end)
+    
+    botao.MouseLeave:Connect(function()    
+        botao.BackgroundColor3 = Color3.fromRGB(230, 230, 235)    
+    end)    
+    
+    return botao
+end
+
+-- Criar abas
+local inicio = criarBotaoAba("Inicio", 0.12, "rbxassetid://10814531047")
+local combate = criarBotaoAba("Combate", 0.24, "rbxassetid://16029076040")
+local esp = criarBotaoAba("Esp's", 0.36, "rbxassetid://121658694000474")
+local aimbots = criarBotaoAba("Aimbots", 0.48, "rbxassetid://13557340523")
+local revistar = criarBotaoAba("+Revistar", 0.60, "rbxassetid://2815418737")
+local teleporte = criarBotaoAba("Teleportes", 0.72, "rbxassetid://6723742952")
+local veiculo = criarBotaoAba("VeÃ­culo", 0.82, "rbxassetid://12812871709")
+local farm = criarBotaoAba("Farm", 0.92, "rbxassetid://11388221219")
+local novaAba1 = criarBotaoAba("ConfiguraÃ§Ãµes", 1.02, "rbxassetid://6023426915")
+local novaAba2 = criarBotaoAba("Extras", 1.12, "rbxassetid://6023426915")
+
+local coisasdaaba = Instance.new("Frame")
+coisasdaaba.Name = "coisasdaaba"
+coisasdaaba.Parent = mainContainer
+coisasdaaba.BackgroundColor3 = Color3.fromRGB(250, 250, 255)
+coisasdaaba.BackgroundTransparency = 0.1
+coisasdaaba.BorderSizePixel = 0
+coisasdaaba.Position = UDim2.new(0.2, 0, 0, 0)
+coisasdaaba.Size = UDim2.new(0, 600 * scaleMultiplier, 0, 60 * scaleMultiplier)
+coisasdaaba.ZIndex = 5
+
+local UICorner_4 = Instance.new("UICorner")
+UICorner_4.CornerRadius = UDim.new(0, 8)
+UICorner_4.Parent = coisasdaaba
+
+local enfeite_2 = Instance.new("Frame")
+enfeite_2.Name = "enfeite"
+enfeite_2.Parent = coisasdaaba
+enfeite_2.BackgroundColor3 = Color3.fromRGB(0, 100, 200)
+enfeite_2.BackgroundTransparency = 0.4
+enfeite_2.BorderSizePixel = 0
+enfeite_2.Position = UDim2.new(0.0334871747, 0, 1.08474576, 0)
+enfeite_2.Size = UDim2.new(0, 580 * scaleMultiplier, 0, 2)
+Instance.new("UICorner", enfeite_2)
+
+local nomeaba = Instance.new("TextLabel")
+nomeaba.Name = "nomeaba"
+nomeaba.Parent = coisasdaaba
+nomeaba.BackgroundTransparency = 1
+nomeaba.Position = UDim2.new(0.02, 0, 0.1, 0)
+nomeaba.Size = UDim2.new(0, 150 * scaleMultiplier, 0, 40 * scaleMultiplier)
+nomeaba.Font = Enum.Font.GothamBold
+nomeaba.Text = "Inicio"
+nomeaba.TextColor3 = Color3.fromRGB(0, 100, 200)
+nomeaba.TextSize = 18
+nomeaba.TextXAlignment = Enum.TextXAlignment.Left
+nomeaba.ZIndex = 6
+
+local minimizar = Instance.new("TextButton")
+minimizar.Name = "minimizar"
+minimizar.Parent = coisasdaaba
+minimizar.BackgroundColor3 = Color3.fromRGB(240, 240, 245)
+minimizar.BorderSizePixel = 0
+minimizar.Position = UDim2.new(0.78, 0, 0.15, 0)
+minimizar.Size = UDim2.new(0, 30 * scaleMultiplier, 0, 30 * scaleMultiplier)
+minimizar.Font = Enum.Font.GothamBold
+minimizar.Text = "-"
+minimizar.TextColor3 = Color3.fromRGB(0, 150, 0)
+minimizar.TextSize = 14
+minimizar.ZIndex = 10
+Instance.new("UICorner", minimizar).CornerRadius = UDim.new(0, 6)
+
+local fechar = Instance.new("TextButton")
+fechar.Name = "fechar"
+fechar.Parent = coisasdaaba
+fechar.BackgroundColor3 = Color3.fromRGB(240, 240, 245)
+fechar.BorderSizePixel = 0
+fechar.Position = UDim2.new(0.85, 0, 0.15, 0)
+fechar.Size = UDim2.new(0, 30 * scaleMultiplier, 0, 30 * scaleMultiplier)
+fechar.Font = Enum.Font.GothamBold
+fechar.Text = "X"
+fechar.TextColor3 = Color3.fromRGB(200, 50, 50)
+fechar.TextSize = 14
+fechar.ZIndex = 10
+Instance.new("UICorner", fechar).CornerRadius = UDim.new(0, 6)
+
+local pesquisar = Instance.new("TextBox")
+pesquisar.Name = "pesquisar"
+pesquisar.Parent = coisasdaaba
+pesquisar.BackgroundColor3 = Color3.fromRGB(240, 240, 245)
+pesquisar.BackgroundTransparency = 0.3
+pesquisar.BorderSizePixel = 0
+pesquisar.Position = UDim2.new(0.5, 0, 0.15, 0)
+pesquisar.Size = UDim2.new(0, 160 * scaleMultiplier, 0, 30 * scaleMultiplier)
+pesquisar.Font = Enum.Font.Gotham
+pesquisar.PlaceholderText = "Pesquisar..."
+pesquisar.Text = ""
+pesquisar.TextColor3 = Color3.fromRGB(60, 60, 70)
+pesquisar.TextSize = 14
+pesquisar.PlaceholderColor3 = Color3.fromRGB(120, 120, 130)
+pesquisar.ZIndex = 10
+
+local UICorner_7 = Instance.new("UICorner")
+UICorner_7.CornerRadius = UDim.new(0, 6)
+UICorner_7.Parent = pesquisar
+
+local lupa = Instance.new("ImageLabel")
+lupa.Name = "lupa"
+lupa.Parent = pesquisar
+lupa.BackgroundTransparency = 1
+lupa.Position = UDim2.new(0.05, 0, 0.15, 0)
+lupa.Size = UDim2.new(0, 20 * scaleMultiplier, 0, 20 * scaleMultiplier)
+lupa.Image = "rbxassetid://5077490896"
+lupa.ImageColor3 = Color3.fromRGB(0, 100, 200)
+lupa.ZIndex = 10
+
+local abaexemplo = Instance.new("Frame")
+abaexemplo.Name = "abaexemplo"
+abaexemplo.Parent = mainContainer
+abaexemplo.BackgroundColor3 = Color3.fromRGB(250, 250, 255)
+abaexemplo.BackgroundTransparency = 0.1
+abaexemplo.BorderSizePixel = 0
+abaexemplo.Position = UDim2.new(0.2, 0, 0.12, 0)
+abaexemplo.Size = UDim2.new(0, 600 * scaleMultiplier, 0, 370 * scaleMultiplier)
+abaexemplo.ZIndex = 5
+
+local UICorner_6 = Instance.new("UICorner")
+UICorner_6.CornerRadius = UDim.new(0, 8)
+UICorner_6.Parent = abaexemplo
+
+local ScrollFrame = Instance.new("ScrollingFrame")
+ScrollFrame.Parent = abaexemplo
+ScrollFrame.BackgroundTransparency = 1
+ScrollFrame.BorderSizePixel = 0
+ScrollFrame.Size = UDim2.new(1, 0, 1, 0)
+ScrollFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+ScrollFrame.ScrollBarThickness = 4
+ScrollFrame.ScrollBarImageColor3 = Color3.fromRGB(0, 100, 200)
+ScrollFrame.VerticalScrollBarInset = Enum.ScrollBarInset.Always
+ScrollFrame.ZIndex = 6
+
+local UIListLayout = Instance.new("UIListLayout")
+UIListLayout.Parent = ScrollFrame
+UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+UIListLayout.Padding = UDim.new(0, 8)
+
+-- VariÃ¡veis para controle das opÃ§Ãµes
+local opcoes = {}
+local toggleStates = {}
+local abaAtual = "Inicio"
+local estaMinimizado = false
+
+-- FunÃ§Ã£o para tornar arrastÃ¡vel
+local function tornarArrastavel(frame)
+    local dragging = false
+    local dragStart, startPos
+    
+    frame.InputBegan:Connect(function(input)  
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then  
+            dragging = true  
+            dragStart = input.Position  
+            startPos = mainContainer.Position  
+        end  
+    end)  
+    
+    frame.InputEnded:Connect(function(input)  
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then  
+            dragging = false  
+        end  
+    end)  
+    
+    UserInputService.InputChanged:Connect(function(input)  
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then  
+            local delta = input.Position - dragStart  
+            mainContainer.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)  
+        end  
+    end)
+end
+
+-- Aplicar arrasto apenas ao dragFrame (topo)
+tornarArrastavel(dragFrame)
+
+-- FunÃ§Ã£o de animaÃ§Ã£o
+local function animacaoMexer(frame)
+    local originalPosition = frame.Position
+    frame:TweenPosition(
+        originalPosition + UDim2.new(0, 2, 0, 2),
+        Enum.EasingDirection.Out,
+        Enum.EasingStyle.Quad,
+        0.05,
+        true,
+        function()
+            frame:TweenPosition(
+                originalPosition,
+                Enum.EasingDirection.Out,
+                Enum.EasingStyle.Back,
+                0.1,
+                true
+            )
+        end
+    )
+end
+
+-- FunÃ§Ãµes para criar elementos da interface
+local function criarBotao(nome, callback)
+    local buttonFrame = Instance.new("Frame")
+    buttonFrame.Parent = ScrollFrame
+    buttonFrame.BackgroundColor3 = Color3.fromRGB(240, 240, 245)
+    buttonFrame.BackgroundTransparency = 0.2
+    buttonFrame.BorderSizePixel = 0
+    buttonFrame.Size = UDim2.new(0.95, 0, 0, buttonHeight)
+    buttonFrame.ZIndex = 6
+    Instance.new("UICorner", buttonFrame).CornerRadius = UDim.new(0, 8)
+    
+    local button = Instance.new("TextButton")        
+    button.Parent = buttonFrame        
+    button.BackgroundColor3 = Color3.fromRGB(0, 100, 200)        
+    button.Position = UDim2.new(0.025, 0, 0.125, 0)        
+    button.Size = UDim2.new(0.95, 0, 0.75, 0)        
+    button.Font = Enum.Font.GothamBold        
+    button.Text = nome        
+    button.TextColor3 = Color3.fromRGB(255, 255, 255)        
+    button.TextSize = fontSize        
+    button.ZIndex = 7
+    
+    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 6)        
+    
+    button.MouseEnter:Connect(function()    
+        button.BackgroundColor3 = Color3.fromRGB(0, 120, 220)    
+    end)    
+    
+    button.MouseLeave:Connect(function()    
+        button.BackgroundColor3 = Color3.fromRGB(0, 100, 200)    
+    end)    
+    
+    button.MouseButton1Click:Connect(function()        
+        animacaoMexer(button)    
+        if callback then pcall(callback) end        
+    end)    
+    
+    table.insert(opcoes, {frame = buttonFrame, nome = nome, aba = abaAtual, tipo = "botao"})
+end
+
+local function criarToggle(nome, callback)
+    local toggleFrame = Instance.new("Frame")
+    toggleFrame.Parent = ScrollFrame
+    toggleFrame.BackgroundColor3 = Color3.fromRGB(240, 240, 245)
+    toggleFrame.BackgroundTransparency = 0.2
+    toggleFrame.BorderSizePixel = 0
+    toggleFrame.Size = UDim2.new(0.95, 0, 0, buttonHeight)
+    toggleFrame.ZIndex = 6
+    Instance.new("UICorner", toggleFrame).CornerRadius = UDim.new(0, 8)
+    
+    local label = Instance.new("TextLabel")        
+    label.Parent = toggleFrame        
+    label.BackgroundTransparency = 1        
+    label.Position = UDim2.new(0.03, 0, 0, 0)        
+    label.Size = UDim2.new(0.7, 0, 1, 0)        
+    label.Font = Enum.Font.Gotham        
+    label.Text = nome        
+    label.TextColor3 = Color3.fromRGB(0, 0, 0)        
+    label.TextSize = fontSize        
+    label.TextXAlignment = Enum.TextXAlignment.Left        
+    label.ZIndex = 7
+    
+    local btn = Instance.new("TextButton")        
+    btn.Parent = toggleFrame        
+    btn.BackgroundColor3 = Color3.fromRGB(200, 60, 60)        
+    btn.Position = UDim2.new(0.82, 0, 0.15, 0)        
+    btn.Size = UDim2.new(0, 45 * scaleMultiplier, 0, 22 * scaleMultiplier)      
+    btn.Font = Enum.Font.GothamBold        
+    btn.Text = "OFF"        
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)        
+    btn.TextSize = 11        
+    btn.ZIndex = 7
+    
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)        
+    
+    -- Verificar se jÃ¡ existe estado salvo para este toggle
+    local toggleKey = abaAtual .. "_" .. nome
+    local estadoInicial = toggleStates[toggleKey] or false
+    
+    if estadoInicial then
+        btn.BackgroundColor3 = Color3.fromRGB(0, 180, 0)
+        btn.Text = "ON"
+    end
+    
+    local ativado = estadoInicial
+    
+    btn.MouseButton1Click:Connect(function()        
+        ativado = not ativado        
+        btn.BackgroundColor3 = ativado and Color3.fromRGB(0, 180, 0) or Color3.fromRGB(200, 60, 60)        
+        btn.Text = ativado and "ON" or "OFF"        
+        animacaoMexer(btn)
+        
+        -- Salvar estado
+        toggleStates[toggleKey] = ativado
+        
+        if callback then callback(ativado) end        
+    end)        
+    
+    table.insert(opcoes, {frame = toggleFrame, nome = nome, aba = abaAtual, tipo = "toggle", elemento = btn})
+end
+
+local function criarSlider(nome, min, max, callback)
+    local sliderFrame = Instance.new("Frame")
+    sliderFrame.Parent = ScrollFrame
+    sliderFrame.BackgroundColor3 = Color3.fromRGB(240, 240, 245)
+    sliderFrame.BackgroundTransparency = 0.2
+    sliderFrame.BorderSizePixel = 0
+    sliderFrame.Size = UDim2.new(0.95, 0, 0, 70 * scaleMultiplier)
+    sliderFrame.ZIndex = 6
+    Instance.new("UICorner", sliderFrame).CornerRadius = UDim.new(0, 8)
+    
+    local label = Instance.new("TextLabel")        
+    label.Parent = sliderFrame        
+    label.BackgroundTransparency = 1        
+    label.Position = UDim2.new(0.03, 0, 0, 5)        
+    label.Size = UDim2.new(0.7, 0, 0, 20)        
+    label.Font = Enum.Font.Gotham        
+    label.Text = nome        
+    label.TextColor3 = Color3.fromRGB(0, 0, 0)        
+    label.TextSize = fontSize        
+    label.TextXAlignment = Enum.TextXAlignment.Left        
+    label.ZIndex = 7
+    
+    local valueLabel = Instance.new("TextLabel")        
+    valueLabel.Parent = sliderFrame        
+    valueLabel.BackgroundTransparency = 1        
+    valueLabel.Position = UDim2.new(0.75, 0, 0, 5)        
+    valueLabel.Size = UDim2.new(0.22, 0, 0, 20)        
+    valueLabel.Font = Enum.Font.GothamBold        
+    valueLabel.Text = tostring(min)        
+    valueLabel.TextColor3 = Color3.fromRGB(0, 100, 200)        
+    valueLabel.TextSize = fontSize        
+    valueLabel.TextXAlignment = Enum.TextXAlignment.Right        
+    valueLabel.ZIndex = 7
+    
+    local sliderBack = Instance.new("Frame")        
+    sliderBack.Parent = sliderFrame        
+    sliderBack.BackgroundColor3 = Color3.fromRGB(220, 220, 225)        
+    sliderBack.Position = UDim2.new(0.05, 0, 0.5, 0)        
+    sliderBack.Size = UDim2.new(0.9, 0, 0, 6)      
+    sliderBack.ZIndex = 7
+    Instance.new("UICorner", sliderBack).CornerRadius = UDim.new(1, 0)        
+    
+    local sliderFill = Instance.new("Frame")        
+    sliderFill.Parent = sliderBack        
+    sliderFill.BackgroundColor3 = Color3.fromRGB(0, 100, 200)        
+    sliderFill.Size = UDim2.new(0, 0, 1, 0)        
+    sliderFill.ZIndex = 7
+    Instance.new("UICorner", sliderFill).CornerRadius = UDim.new(1, 0)        
+    
+    local sliderButton = Instance.new("TextButton")        
+    sliderButton.Parent = sliderBack        
+    sliderButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)        
+    sliderButton.Position = UDim2.new(0, -6, 0.5, -6)      
+    sliderButton.Size = UDim2.new(0, 12 * scaleMultiplier, 0, 12 * scaleMultiplier)      
+    sliderButton.Text = ""        
+    sliderButton.ZIndex = 8
+    Instance.new("UICorner", sliderButton).CornerRadius = UDim.new(1, 0)        
+    
+    local dragging = false        
+    sliderButton.MouseButton1Down:Connect(function()        
+        dragging = true        
+        animacaoMexer(sliderButton)    
+    end)        
+    
+    UserInputService.InputEnded:Connect(function(input)        
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then        
+            dragging = false        
+        end        
+    end)        
+    
+    UserInputService.InputChanged:Connect(function(input)        
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then        
+            local mousePos = UserInputService:GetMouseLocation().X        
+            local sliderPos = sliderBack.AbsolutePosition.X        
+            local sliderSize = sliderBack.AbsoluteSize.X        
+            local relativePos = math.clamp((mousePos - sliderPos) / sliderSize, 0, 1)        
+            local value = math.floor(min + (max - min) * relativePos)        
+            sliderFill.Size = UDim2.new(relativePos, 0, 1, 0)        
+            sliderButton.Position = UDim2.new(relativePos, -6, 0.5, -6)        
+            valueLabel.Text = tostring(value)        
+            if callback then callback(value) end        
+        end        
+    end)        
+    
+    table.insert(opcoes, {frame = sliderFrame, nome = nome, aba = abaAtual, tipo = "slider"})
+end
+
+local function criarDropdown(nome, opcoes_dropdown, callback)
+    local dropdownFrame = Instance.new("Frame")
+    dropdownFrame.Parent = ScrollFrame
+    dropdownFrame.BackgroundColor3 = Color3.fromRGB(240, 240, 245)
+    dropdownFrame.BackgroundTransparency = 0.2
+    dropdownFrame.BorderSizePixel = 0
+    dropdownFrame.Size = UDim2.new(0.95, 0, 0, 50 * scaleMultiplier)
+    dropdownFrame.ClipsDescendants = true
+    dropdownFrame.ZIndex = 6
+    Instance.new("UICorner", dropdownFrame).CornerRadius = UDim.new(0, 8)
+    
+    local label = Instance.new("TextLabel")        
+    label.Parent = dropdownFrame        
+    label.BackgroundTransparency = 1        
+    label.Position = UDim2.new(0.03, 0, 0, 5)        
+    label.Size = UDim2.new(0.6, 0, 0, 35)        
+    label.Font = Enum.Font.Gotham        
+    label.Text = nome        
+    label.TextColor3 = Color3.fromRGB(0, 0, 0)        
+    label.TextSize = fontSize        
+    label.TextXAlignment = Enum.TextXAlignment.Left        
+    label.ZIndex = 7
+    
+    local btn = Instance.new("TextButton")        
+    btn.Parent = dropdownFrame        
+    btn.BackgroundColor3 = Color3.fromRGB(220, 220, 225)        
+    btn.Position = UDim2.new(0.55, 0, 0.15, 0)        
+    btn.Size = UDim2.new(0.4, 0, 0, 30 * scaleMultiplier)        
+    btn.Font = Enum.Font.Gotham        
+    btn.Text = opcoes_dropdown[1] or "Selecione"        
+    btn.TextColor3 = Color3.fromRGB(60, 60, 70)        
+    btn.TextSize = 12        
+    btn.ZIndex = 7
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)        
+    
+    local aberto = false        
+    local opcaoAtual = 1        
+    btn.MouseButton1Click:Connect(function()        
+        aberto = not aberto        
+        animacaoMexer(btn)  
+        if aberto then        
+            dropdownFrame:TweenSize(        
+                UDim2.new(0.95, 0, 0, 50 + (#opcoes_dropdown * 35 * scaleMultiplier)),        
+                Enum.EasingDirection.Out,        
+                Enum.EasingStyle.Quad,        
+                0.3,        
+                true        
+            )        
+        else        
+            dropdownFrame:TweenSize(        
+                UDim2.new(0.95, 0, 0, 50 * scaleMultiplier),        
+                Enum.EasingDirection.Out,        
+                Enum.EasingStyle.Quad,        
+                0.3,        
+                true        
+            )        
+        end        
+    end)        
+    
+    for i, opcao in ipairs(opcoes_dropdown) do        
+        local opcaoBtn = Instance.new("TextButton")        
+        opcaoBtn.Parent = dropdownFrame        
+        opcaoBtn.BackgroundColor3 = Color3.fromRGB(230, 230, 235)        
+        opcaoBtn.Position = UDim2.new(0.55, 0, 0, 50 + ((i-1) * 35 * scaleMultiplier))        
+        opcaoBtn.Size = UDim2.new(0.4, 0, 0, 30 * scaleMultiplier)        
+        opcaoBtn.Font = Enum.Font.Gotham        
+        opcaoBtn.Text = opcao        
+        opcaoBtn.TextColor3 = Color3.fromRGB(60, 60, 70)        
+        opcaoBtn.TextSize = 12        
+        opcaoBtn.Visible = false        
+        opcaoBtn.ZIndex = 7
+        Instance.new("UICorner", opcaoBtn).CornerRadius = UDim.new(0, 6)        
+        
+        task.wait(0.01)        
+        opcaoBtn.Visible = true        
+        
+        opcaoBtn.MouseButton1Click:Connect(function()        
+            btn.Text = opcao        
+            opcaoAtual = i        
+            aberto = false        
+            animacaoMexer(opcaoBtn)    
+            dropdownFrame:TweenSize(        
+                UDim2.new(0.95, 0, 0, 50 * scaleMultiplier),        
+                Enum.EasingDirection.Out,        
+                Enum.EasingStyle.Quad,        
+                0.3,        
+                true        
+            )        
+            if callback then callback(opcao, i) end        
+        end)        
+    end        
+    
+    table.insert(opcoes, {frame = dropdownFrame, nome = nome, aba = abaAtual, tipo = "dropdown"})
+end
+
+-- Sistema de pesquisa
+pesquisar.FocusLost:Connect(function(enterPressed)
+    if enterPressed then
+        local searchText = pesquisar.Text:lower()
+        for _, opcao in ipairs(opcoes) do
+            if opcao.aba == abaAtual then
+                if searchText == "" then
+                    opcao.frame.Visible = true
+                else
+                    if opcao.nome:lower():find(searchText) then
+                        opcao.frame.Visible = true
+                    else
+                        opcao.frame.Visible = false
+                    end
+                end
+            end
+        end
+        notificar("Pesquisa", "Busca por: " .. (searchText == "" and "Tudo" or searchText), 2)
+    end
+end)
+
+-- FUNÃ‡Ã•ES DO SCRIPT ORIGINAL ADAPTADAS
+
+-- FunÃ§Ãµes de Teleporte
+local teleportes = {
+    {"PraÃ§a", CFrame.new(-291.579, 3.26, 342.192)}, {"GÃ¡s", CFrame.new(-469.959, 3.25, -54.393)},
+    {"HP", CFrame.new(-543.43, 3.26, 645.16)}, {"Tabacaria", CFrame.new(-83.114, 13.14, 74.707)},
+    {"Garagem", CFrame.new(-466.87, 7.64, 350.24)}, {"Concessionaria", CFrame.new(-91.39, 8.07, 520.35)},
+    {"Gari", CFrame.new(-518.67, 3.16, -1.16)}, {"Imobiliaria", CFrame.new(-284.90, 8.26, -72.28)},
+    {"PM", CFrame.new(-980.18, 2.27, 467.08)}, {"PRF", CFrame.new(6662.24, 36.66, 5047.83)},
+    {"MineraÃ§Ã£o", CFrame.new(201.93, 2.76, 145.50)}, {"MecÃ¢nica", CFrame.new(-180.60, 3.29, -532.41)},
+    {"Fazenda", CFrame.new(817.24, 3.26, -87.31)}, {"Prefeitura", CFrame.new(-289.57, 20.34, 117.11)},
+    {"Banco", CFrame.new(-27.27, 11.56, 418.20)}, {"Ilegal", CFrame.new(11969.87, 38.66, 12782.34)},
+    {"PrÃ©dio 1", CFrame.new(-1618.03, 4.74, 552.13)}, {"Devs Mini City", CFrame.new(2555.44, 303.16, -1004.13)},
+    {"Lavagem", CFrame.new(19784.55, 69.34, 13125.26)}, {"MansÃ£o Abandonada", CFrame.new(-2556.11, 255.43, 1218.24)},
+    {"Aeroporto", CFrame.new(11356.90, 17.91, 9688.08)}
+}
+
+-- Sistema de Farm Gari
+local function iniciarFarmGari()
+    local camera = workspace.CurrentCamera
+    
+    local function getCharacter()
+        local character = Player.Character
+        if not character then return nil, nil end
+        local humanoideRootPart = character:FindFirstChild("HumanoidRootPart")
+        return character, humanoideRootPart
+    end
+    
+    local character, humanoideRootPart = getCharacter()
+    if not character or not humanoideRootPart then
+        notificar("Farm Gari", "Personagem nÃ£o encontrado!", 3)
+        return
+    end
+    
+    local function removerColisao()
+        for _, part in ipairs(character:GetDescendants()) do
+            if part:IsA("BasePart") then part.CanCollide = false end
+        end
+    end
+    
+    removerColisao()
+    character.DescendantAdded:Connect(function(part)
+        if part:IsA("BasePart") then part.CanCollide = false end
+    end)
+    
+    local pastaLixos = workspace:WaitForChild("MapaGeral"):WaitForChild("Gari"):WaitForChild("Lixos")
+    
+    local function getLixosDisponiveis()
+        local ativos = {}
+        for _, obj in ipairs(pastaLixos:GetDescendants()) do
+            if obj:IsA("BasePart") and obj.Name == "LEXOS" and obj.Transparency == 0 then
+                local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
+                if prompt then
+                    prompt.MaxActivationDistance = 50
+                    prompt.HoldDuration = 1.3
+                    table.insert(ativos, {base = obj, prompt = prompt})
+                end
+            end
+        end
+        return ativos
+    end
+    
+    local function ativarPromptComCamera(base, prompt)
+        local _, humanoideRootPart = getCharacter()
+        local posicao = base.Position + Vector3.new(0, 3, 0)
+        humanoideRootPart.CFrame = CFrame.new(posicao, base.Position)
+        camera.CameraType = Enum.CameraType.Scriptable
+        camera.CFrame = CFrame.new(camera.CFrame.Position, base.Position)
+        task.wait(0.4)
+        local sucesso = pcall(function() fireproximityprompt(prompt, true) end)
+        task.wait(prompt.HoldDuration + 0.3)
+        camera.CameraType = Enum.CameraType.Custom
+        return sucesso
+    end
+    
+    notificar("Farm Gari", "Farm de Gari iniciado!", 3)
+    
+    task.spawn(function()
+        while true do
+            local lixos = getLixosDisponiveis()
+            for _, info in ipairs(lixos) do
+                local base = info.base
+                local prompt = info.prompt
+                if base and base.Transparency == 0 and prompt and prompt.Enabled then
+                    ativarPromptComCamera(base, prompt)
+                end
+            end
+            task.wait(1)
+        end
+    end)
+end
+
+-- Sistema de Farm GÃ¡s
+local function iniciarFarmGas()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/Rafaasxs/Nexus-Menu-/refs/heads/main/tesao"))()
+    notificar("Farm GÃ¡s", "Farm de GÃ¡s iniciado!", 3)
+end
+
+-- Aimbot melhorado com Team Check, Wall Check e Kill Check
+local function iniciarAimbotMelhorado()
+    -- ConfiguraÃ§Ãµes do Aimbot
+    local aimbotConfig = {
+        TeamCheck = true,
+        WallCheck = true,
+        KillCheck = true,
+        FOV = 50,
+        Smoothing = 0.1,
+        Key = "q"
+    }
+    
+    -- VariÃ¡veis do Aimbot
+    local aimbotAtivo = false
+    local camera = workspace.CurrentCamera
+    local UIS = game:GetService("UserInputService")
+    local RunService = game:GetService("RunService")
+    
+    -- FunÃ§Ã£o para verificar se o jogador estÃ¡ na mesma equipe
+    local function isSameTeam(targetPlayer)
+        if not aimbotConfig.TeamCheck then return false end
+        local localPlayer = game.Players.LocalPlayer
+        local targetTeam = targetPlayer.Team
+        local localTeam = localPlayer.Team
+        
+        return targetTeam == localTeam
+    end
+    
+    -- FunÃ§Ã£o para verificar se hÃ¡ paredes entre o jogador e o alvo
+    local function hasWallBetween(localChar, targetChar)
+        if not aimbotConfig.WallCheck then return false end
+        
+        local localHead = localChar:FindFirstChild("Head")
+        local targetHead = targetChar:FindFirstChild("Head")
+        
+        if not localHead or not targetHead then return false end
+        
+        local raycastParams = RaycastParams.new()
+        raycastParams.FilterType = Enum.RaycastFilterType.Blacklist
+        raycastParams.FilterDescendantsInstances = {localChar, targetChar}
+        
+        local direction = (targetHead.Position - localHead.Position).Unit
+        local distance = (targetHead.Position - localHead.Position).Magnitude
+        
+        local raycastResult = workspace:Raycast(localHead.Position, direction * distance, raycastParams)
+        
+        return raycastResult ~= nil
+    end
+    
+    -- FunÃ§Ã£o para verificar se o alvo estÃ¡ morto
+    local function isTargetDead(targetChar)
+        if not aimbotConfig.KillCheck then return false end
+        
+        local humanoid = targetChar:FindFirstChild("Humanoid")
+        return humanoid and humanoid.Health <= 0
+    end
+    
+    -- FunÃ§Ã£o para encontrar o melhor alvo
+    local function findBestTarget()
+        local localPlayer = game.Players.LocalPlayer
+        local localChar = localPlayer.Character
+        if not localChar then return nil end
+        
+        local localHead = localChar:FindFirstChild("Head")
+        if not localHead then return nil end
+        
+        local bestTarget = nil
+        local closestFOV = aimbotConfig.FOV
+        
+        for _, player in pairs(game.Players:GetPlayers()) do
+            if player ~= localPlayer and player.Character then
+                local targetChar = player.Character
+                local targetHead = targetChar:FindFirstChild("Head")
+                
+                if targetHead and not isSameTeam(player) and not hasWallBetween(localChar, targetChar) and not isTargetDead(targetChar) then
+                    local screenPoint, onScreen = camera:WorldToViewportPoint(targetHead.Position)
+                    
+                    if onScreen then
+                        local mousePos = UIS:GetMouseLocation()
+                        local fov = (Vector2.new(screenPoint.X, screenPoint.Y) - mousePos).Magnitude
+                        
+                        if fov < closestFOV then
+                            closestFOV = fov
+                            bestTarget = targetChar
+                        end
+                    end
+                end
+            end
+        end
+        
+        return bestTarget
+    end
+    
+    -- Loop principal do Aimbot
+    local aimbotConnection
+    aimbotConnection = RunService.RenderStepped:Connect(function()
+        if aimbotAtivo then
+            local target = findBestTarget()
+            if target then
+                local targetHead = target:FindFirstChild("Head")
+                if targetHead then
+                    local camera = workspace.CurrentCamera
+                    local currentCFrame = camera.CFrame
+                    local targetPosition = targetHead.Position
+                    
+                    -- SuavizaÃ§Ã£o do movimento
+                    local newCFrame = currentCFrame:Lerp(CFrame.lookAt(currentCFrame.Position, targetPosition), aimbotConfig.Smoothing)
+                    camera.CFrame = newCFrame
+                end
+            end
+        end
+    end)
+    
+    -- Ativar/Desativar com tecla
+    UIS.InputBegan:Connect(function(input, gameProcessed)
+        if gameProcessed then return end
+        
+        if input.KeyCode == Enum.KeyCode[aimbotConfig.Key] then
+            aimbotAtivo = not aimbotAtivo
+            notificar("Aimbot", aimbotAtivo and "Aimbot ativado!" or "Aimbot desativado!", 2)
+        end
+    end)
+    
+    notificar("Aimbot Melhorado", "Aimbot carregado! Pressione " .. aimbotConfig.Key .. " para ativar/desativar", 5)
+end
+
+-- FunÃ§Ãµes de Combate
+local function monitorarVida()
+    local char = Player.Character or Player.CharacterAdded:Wait()
+    local humanoid = char:WaitForChild("Humanoid")
+    local conexaoVida = humanoid.HealthChanged:Connect(function(vida)
+        if protecaoVidaAtiva and vida <= 48 then
+            char:SetPrimaryPartCFrame(CFrame.new(-291.579559, 3.26299787, 342.192535))
+        end
+    end)
+end
+
+local function iniciarAutoCL()
+    local char = Player.Character
+    local humanoid = char and char:FindFirstChild("Humanoid")
+    if humanoid then
+        humanoid.HealthChanged:Connect(function(hp)
+            if autoCL and hp <= 50 then Player:Kick("Erro de conexÃ£o") end
+        end)
+    end
+end
+
+-- FunÃ§Ã£o Anti Queda
+local antiQuedaCon = nil
+local function aplicarAntiQeda()
+    local RunService = game:GetService("RunService")
+    local player = game.Players.LocalPlayer
+
+    local function applyFallControl()  
+        local char = player.Character or player.CharacterAdded:Wait()  
+        local hrp = char:WaitForChild("HumanoidRootPart")  
+        antiQuedaCon = RunService.Heartbeat:Connect(function()  
+            if antiQuedaAtivo and hrp and hrp.AssemblyLinearVelocity.Y < -75 then  
+                local vel = hrp.AssemblyLinearVelocity  
+                hrp.AssemblyLinearVelocity = Vector3.new(vel.X, -75, vel.Z)  
+            end  
+        end)  
+    end  
+    
+    player.CharacterAdded:Connect(function()  
+        task.wait(1)  
+        if antiQuedaCon then antiQuedaCon:Disconnect() end  
+        applyFallControl()  
+    end)  
+    applyFallControl()
+end
+
+-- Sistema Hitbox MELHORADO
+local function aplicarHitbox()
+    for _, plr in pairs(Players:GetPlayers()) do
+        if plr ~= Player and plr.Character then
+            local char = plr.Character
+            
+            -- Aplicar hitbox apenas no HumanoidRootPart, nÃ£o em todas as partes
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                -- Salvar tamanho original se ainda nÃ£o foi salvo
+                if not hrp:FindFirstChild("OriginalSize") then
+                    local originalSize = Instance.new("Vector3Value")
+                    originalSize.Name = "OriginalSize"
+                    originalSize.Value = hrp.Size
+                    originalSize.Parent = hrp
+                end
+                
+                if hitboxAtivado then
+                    hrp.Size = hitboxSize
+                    hrp.Transparency = 0.7
+                    hrp.Material = Enum.Material.Neon
+                    hrp.Color = Color3.fromRGB(255, 0, 0)
+                    hrp.CanCollide = false
+                else
+                    -- Restaurar tamanho original
+                    local originalSize = hrp:FindFirstChild("OriginalSize")
+                    if originalSize then
+                        hrp.Size = originalSize.Value
+                    else
+                        hrp.Size = Vector3.new(2, 2, 1)
+                    end
+                    hrp.Transparency = 1
+                    hrp.Material = Enum.Material.Plastic
+                    hrp.Color = Color3.fromRGB(255, 255, 255)
+                    hrp.CanCollide = true
+                end
+            end
+            
+            -- NÃ£o modificar outras partes do personagem para evitar bugs com veÃ­culos
+            for _, part in ipairs(char:GetChildren()) do
+                if part:IsA("BasePart") and part ~= hrp then
+                    part.CanCollide = true -- Manter colisÃ£o nas outras partes
+                end
+            end
+        end
+    end
+end
+
+local function toggleHitbox(ativado)
+    hitboxAtivado = ativado
+    aplicarHitbox()
+    notificar("Hitbox", hitboxAtivado and "Hitbox ativado!" or "Hitbox desativado!", 2)
+end
+
+-- Sistema ESP InventÃ¡rio
+local function removeInventoryESP(plr)
+    if inventoryESPData[plr] then
+        if inventoryESPData[plr].billboard then inventoryESPData[plr].billboard:Destroy() end
+        inventoryESPData[plr] = nil
+    end
+end
+
+local function createInventoryESP(plr)
+    if plr == Player or not plr.Character then return end
+    local char = plr.Character
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    removeInventoryESP(plr)
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "InventoryESP"
+    billboard.Adornee = root
+    billboard.Parent = root
+    billboard.Size = UDim2.new(0, 120, 0, 24)
+    billboard.StudsOffset = Vector3.new(0, 4, 0)
+    billboard.AlwaysOnTop = true
+    local label = Instance.new("TextLabel")
+    label.Parent = billboard
+    label.BackgroundTransparency = 1
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.TextColor3 = Color3.fromRGB(255, 215, 0)
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 14
+    label.Text = "Itens: N/A"
+    inventoryESPData[plr] = { billboard = billboard, label = label }
+    local function update()
+        if not plr or not plr.Parent or not char or not char.Parent then return end
+        local items = {}
+        local backpack = plr:FindFirstChild("Backpack")
+        if backpack then for _,obj in ipairs(backpack:GetChildren()) do if obj:IsA("Tool") or obj:IsA("HopperBin") then table.insert(items, obj.Name) end end end
+        for _,obj in ipairs(char:GetChildren()) do if obj:IsA("Tool") or obj:IsA("HopperBin") then table.insert(items, obj.Name) end end
+        label.Text = (#items>0 and ("Itens: " .. table.concat(items, ", "))) or "InventÃ¡rio vazio"
+    end
+    task.spawn(function()
+        while billboard and billboard.Parent and espSettings.showInventory do update() task.wait(1) end
+        removeInventoryESP(plr)
+    end)
+end
+
+local function toggleInventoryESP(state)
+    espSettings.showInventory = state
+    for _, plr in pairs(Players:GetPlayers()) do
+        if state then
+            createInventoryESP(plr)
+        else
+            removeInventoryESP(plr)
+        end
+    end
+end
+
+-- FunÃ§Ãµes ESP
+local function isStaff(player)
+    local function temPalavra(txt)
+        txt = txt:lower()
+        for _, palavra in ipairs(staffPalavras) do if string.find(txt, palavra) then return true end end
+        return false
+    end
+    return temPalavra(player.Name) or temPalavra(player.DisplayName)
+end
+
+local function createBillboard(head, name, text, offset, color)
+    local gui = Instance.new("BillboardGui", head)
+    gui.Name = name
+    gui.Size = UDim2.new(0, 200, 0, 50)
+    gui.StudsOffset = offset or Vector3.new(0, 4, 0)
+    gui.AlwaysOnTop = true
+    gui.Adornee = head
+
+    local label = Instance.new("TextLabel", gui)  
+    label.Size = UDim2.new(1, 0, 1, 0)  
+    label.BackgroundTransparency = 1  
+    label.TextColor3 = color or Color3.new(0,0,0)  
+    label.TextStrokeTransparency = 0  
+    label.TextScaled = true  
+    label.Font = Enum.Font.GothamBold  
+    label.Text = text or "ESP"  
+    return gui, label
+end
+
+local function updateESP()
+    for _, player in ipairs(game.Players:GetPlayers()) do
+        if player ~= Player and player.Character and player.Character:FindFirstChild("Head") then
+            local head = player.Character.Head
+
+            -- ESP Nome  
+            if ESPenabled.Nome then  
+                if not head:FindFirstChild("ESP_Nick") then  
+                    local bill = Instance.new("BillboardGui")  
+                    bill.Name = "ESP_Nick"  
+                    bill.Adornee = head  
+                    bill.Size = UDim2.new(0, 150, 0, 50)  
+                    bill.AlwaysOnTop = true  
+                    bill.ExtentsOffset = Vector3.new(0, 2.5, 0)  
+                    
+                    local text = Instance.new("TextLabel")  
+                    text.Parent = bill  
+                    text.BackgroundTransparency = 1  
+                    text.Size = UDim2.new(1, 0, 1, 0)  
+                    text.TextColor3 = Color3.new(0, 0, 0)  
+                    text.TextStrokeTransparency = 0  
+                    text.TextSize = 14  
+                    text.Font = Enum.Font.GothamBold  
+                    text.TextWrapped = true  
+                    text.Text = player.Name  
+                    bill.Parent = head  
+                end  
+            else   
+                if head:FindFirstChild("ESP_Nick") then head.ESP_Nick:Destroy() end   
+            end  
+            
+            -- ESP Team  
+            if ESPenabled.Team then  
+                local teamName = player.Team and player.Team.Name or "Nenhum"  
+                if not head:FindFirstChild("ESP_Team") then  
+                    local bill = Instance.new("BillboardGui")  
+                    bill.Name = "ESP_Team"  
+                    bill.Adornee = head  
+                    bill.Size = UDim2.new(0, 150, 0, 50)  
+                    bill.AlwaysOnTop = true  
+                    bill.ExtentsOffset = Vector3.new(0, 3.5, 0)  
+                    
+                    local text = Instance.new("TextLabel")  
+                    text.Parent = bill  
+                    text.BackgroundTransparency = 1  
+                    text.Size = UDim2.new(1, 0, 1, 0)  
+                    text.TextColor3 = Color3.new(0, 0, 0)  
+                    text.TextStrokeTransparency = 0  
+                    text.TextSize = 14  
+                    text.Font = Enum.Font.GothamBold  
+                    text.TextWrapped = true  
+                    text.Text = "Time: " .. teamName  
+                    bill.Parent = head  
+                else  
+                    head.ESP_Team.TextLabel.Text = "Time: " .. teamName  
+                end  
+            else   
+                if head:FindFirstChild("ESP_Team") then head.ESP_Team:Destroy() end   
+            end  
+            
+            -- ESP Vida  
+            if ESPenabled.Vida then  
+                local hum = player.Character:FindFirstChild("Humanoid")  
+                if hum then  
+                    local hp = math.floor(hum.Health)  
+                    if not head:FindFirstChild("ESP_hp") then  
+                        local bill = Instance.new("BillboardGui")  
+                        bill.Name = "ESP_hp"  
+                        bill.Adornee = head  
+                        bill.Size = UDim2.new(0, 150, 0, 50)  
+                        bill.AlwaysOnTop = true  
+                        bill.ExtentsOffset = Vector3.new(0, 4.5, 0)  
+                        
+                        local text = Instance.new("TextLabel")  
+                        text.Parent = bill  
+                        text.BackgroundTransparency = 1  
+                        text.Size = UDim2.new(1, 0, 1, 0)  
+                        text.TextColor3 = Color3.new(0, 0, 0)  
+                        text.TextStrokeTransparency = 0  
+                        text.TextSize = 14  
+                        text.Font = Enum.Font.GothamBold  
+                        text.TextWrapped = true  
+                        text.Text = "HP: " .. hp  
+                        bill.Parent = head  
+                    else  
+                        head.ESP_hp.TextLabel.Text = "HP: " .. hp  
+                    end  
+                end  
+            else   
+                if head:FindFirstChild("ESP_hp") then head.ESP_hp:Destroy() end   
+            end  
+            
+            -- ESP Corpo  
+            if ESPenabled.Corpo then  
+                if not player.Character:FindFirstChild("HighlightESP") then  
+                    local hl = Instance.new("Highlight")  
+                    hl.Name = "HighlightESP"  
+                    hl.FillColor = player.Team and player.Team.TeamColor.Color or Color3.new(1, 1, 1)  
+                    hl.OutlineColor = Color3.new(0, 0, 0)  
+                    hl.Adornee = player.Character  
+                    hl.Parent = player.Character  
+                end  
+            else   
+                if player.Character:FindFirstChild("HighlightESP") then player.Character.HighlightESP:Destroy() end   
+            end  
+        end  
+    end
+end
+
+local function updateAllESPExtra()
+    for _, player in ipairs(game.Players:GetPlayers()) do
+        if player ~= Player and player.Character and player.Character:FindFirstChild("Head") then
+            local head = player.Character.Head
+
+            -- ESP Staff  
+            if ESPenabled.Staff and isStaff(player) then  
+                if not head:FindFirstChild("STAFF_ALERT") then  
+                    createBillboard(head, "STAFF_ALERT", "ðŸš¨ STAFF DETECTADO ðŸš¨", Vector3.new(0,5.5,0), Color3.fromRGB(255,0,0))  
+                end  
+            else   
+                if head:FindFirstChild("STAFF_ALERT") then head.STAFF_ALERT:Destroy() end   
+            end  
+        end  
+    end
+end
+
+-- Iniciar loop do ESP
+task.spawn(function()
+    while true do
+        updateESP()
+        updateAllESPExtra()
+        task.wait(0.5)
+    end
+end)
+
+local function toggleESP(nome)
+    ESPenabled[nome] = not ESPenabled[nome]
+    notificar("ESP", "ESP "..nome..": " .. (ESPenabled[nome] and "Ativado" or "Desativado"), 2)
+end
+
+-- Sistema de Noclip
+local noclipConexao = nil
+
+local function setCollisions(collide)
+    if Player.Character then
+        for _, part in ipairs(Player.Character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = collide
+            end
+        end
+    end
+end
+
+local function ativarNoclip()
+    if noclipConexao then return end
+    noclipConexao = RunService.RenderStepped:Connect(function()
+        setCollisions(false)
+    end)
+    notificar("Noclip", "Noclip ativado!", 3)
+end
+
+local function desativarNoclip()
+    if noclipConexao then
+        noclipConexao:Disconnect()
+        noclipConexao = nil
+        setCollisions(true)
+    end
+    notificar("Noclip", "Noclip desativado!", 3)
+end
+
+-- Sistema ESP Box
+local espEnabled = false
+local espBoxColor = Color3.fromRGB(255, 0, 0)
+local espHealthColorFull = Color3.fromRGB(0, 255, 0)
+local espHealthColorEmpty = Color3.fromRGB(255, 0, 0)
+local BAR_WIDTH = 6
+local BAR_HEIGHT = 50
+local BAR_OFFSET = 2
+local MAX_ESP_DISTANCE = 150
+local ESPs = {}
+
+local function createESP(player)
+    if player == Player then return end
+    local function OnCharacterAdded(character)
+        local humanoid = character:WaitForChild("Humanoid")
+        local rootPart = character:WaitForChild("HumanoidRootPart")
+        
+        if ESPs[player] then
+            for _, drawing in pairs(ESPs[player]) do
+                drawing:Remove()
+            end
+        end
+        
+        local box = Drawing.new("Square")
+        box.Visible = false
+        box.Filled = false
+        box.Thickness = 2
+        box.Color = espBoxColor
+        
+        local healthBarBG = Drawing.new("Square")
+        healthBarBG.Visible = false
+        healthBarBG.Filled = true
+        healthBarBG.Color = Color3.fromRGB(0, 0, 0)
+        
+        local healthBar = Drawing.new("Square")
+        healthBar.Visible = false
+        healthBar.Filled = true
+        healthBar.Color = espHealthColorFull
+        
+        local nameLabel = Drawing.new("Text")
+        nameLabel.Visible = false
+        nameLabel.Size = 16
+        nameLabel.Center = true
+        nameLabel.Outline = true
+        nameLabel.Color = espBoxColor
+        nameLabel.Font = 2
+        
+        ESPs[player] = { box = box, healthBarBG = healthBarBG, healthBar = healthBar, nameLabel = nameLabel }
+    end
+    
+    if player.Character then
+        OnCharacterAdded(player.Character)
+    end
+    player.CharacterAdded:Connect(OnCharacterAdded)
+end
+
+local function updateESPBox()
+    if not espEnabled then
+        for _, drawings in pairs(ESPs) do
+            for _, drawing in pairs(drawings) do
+                drawing.Visible = false
+            end
+        end
+        return
+    end
+    
+    local localCharacter = Player.Character
+    local localRootPart = localCharacter and localCharacter:FindFirstChild("HumanoidRootPart")
+    
+    for player, drawings in pairs(ESPs) do
+        local character = player.Character
+        if character and character:FindFirstChild("HumanoidRootPart") and character:FindFirstChild("Humanoid") then
+            local humanoid = character.Humanoid
+            local rootPart = character.HumanoidRootPart
+            local health = humanoid.Health
+            local maxHealth = humanoid.MaxHealth
+            local healthPercent = health / maxHealth
+            
+            local distance = localRootPart and (localRootPart.Position - rootPart.Position).Magnitude or math.huge
+            local screenPos, onScreen = workspace.CurrentCamera:WorldToViewportPoint(rootPart.Position)
+            
+            if onScreen and distance <= MAX_ESP_DISTANCE then
+                local boxSize = math.clamp(1000 / distance, 10, 50)
+                
+                drawings.box.Size = Vector2.new(boxSize, boxSize * 1.5)
+                drawings.box.Position = Vector2.new(screenPos.X - boxSize / 2, screenPos.Y - boxSize * 1.5 / 2)
+                drawings.box.Color = espBoxColor
+                drawings.box.Visible = true
+                
+                local barX = screenPos.X - boxSize / 2 - BAR_WIDTH - BAR_OFFSET
+                local barY = screenPos.Y - boxSize * 1.5 / 2
+                drawings.healthBarBG.Size = Vector2.new(BAR_WIDTH, BAR_HEIGHT)
+                drawings.healthBarBG.Position = Vector2.new(barX, barY)
+                drawings.healthBarBG.Visible = true
+                
+                local healthHeight = BAR_HEIGHT * healthPercent
+                drawings.healthBar.Size = Vector2.new(BAR_WIDTH, healthHeight)
+                drawings.healthBar.Position = Vector2.new(barX, barY + BAR_HEIGHT - healthHeight)
+                drawings.healthBar.Color = espHealthColorFull:lerp(espHealthColorEmpty, 1 - healthPercent)
+                drawings.healthBar.Visible = true
+                
+                local distanceText = math.floor(distance) .. "m"
+                drawings.nameLabel.Text = player.DisplayName .. " [" .. math.floor(health) .. "/" .. maxHealth .. "] " .. distanceText
+                drawings.nameLabel.Position = Vector2.new(screenPos.X, screenPos.Y - boxSize * 1.5 / 2 - 20)
+                drawings.nameLabel.Color = espBoxColor
+                drawings.nameLabel.Visible = true
+            else
+                for _, drawing in pairs(drawings) do
+                    drawing.Visible = false
+                end
+            end
+        else
+            for _, drawing in pairs(drawings) do
+                drawing.Visible = false
+            end
+        end
+    end
+end
+
+-- Sistema Fly
+local flyKeys = { W = false, A = false, S = false, D = false, Space = false, LeftControl = false }
+local flying = false
+local flySpeed = 50
+
+local function toggleFly()
+    local character = Player.Character
+    if not character then return end
+    
+    local hrp = character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    
+    flying = not flying
+    hrp.Anchored = flying
+    
+    if flying then
+        notificar("Fly", "Fly ativado! Pressione E para desativar", 3)
+        
+        UserInputService.InputBegan:Connect(function(input, gpe)
+            if gpe then return end
+            if input.KeyCode == Enum.KeyCode.E then
+                toggleFly()
+            end
+            if flyKeys[input.KeyCode.Name] ~= nil then 
+                flyKeys[input.KeyCode.Name] = true 
+            end
+        end)
+        
+        UserInputService.InputEnded:Connect(function(input)
+            if flyKeys[input.KeyCode.Name] ~= nil then 
+                flyKeys[input.KeyCode.Name] = false 
+            end
+        end)
+        
+        local flyConnection
+        flyConnection = RunService.RenderStepped:Connect(function(delta)
+            if not flying or not hrp then
+                flyConnection:Disconnect()
+                return
+            end
+            
+            local dir = Vector3.new(
+                (flyKeys.D and 1 or 0) - (flyKeys.A and 1 or 0),
+                (flyKeys.Space and 1 or 0) - (flyKeys.LeftControl and 1 or 0),
+                (flyKeys.S and 1 or 0) - (flyKeys.W and 1 or 0)
+            )
+            
+            if dir.Magnitude > 0 then
+                dir = dir.Unit
+                local cam = workspace.CurrentCamera
+                local move = (cam.CFrame:VectorToWorldSpace(Vector3.new(dir.X, 0, dir.Z)) + Vector3.new(0, dir.Y, 0)) * flySpeed * delta
+                hrp.CFrame = hrp.CFrame + move
+            end
+        end)
+    else
+        notificar("Fly", "Fly desativado", 3)
+        hrp.Anchored = false
+    end
+end
+
+-- Sistema Teleport/Spectate GUI
+local function criarTeleportSpectateGUI()
+    if not game:GetService("CoreGui"):FindFirstChild("TeleportSpectateGui") then
+        local ScreenGui = Instance.new("ScreenGui")
+        ScreenGui.Name = "TeleportSpectateGui"
+        ScreenGui.Parent = game:GetService("CoreGui")
+
+        local Frame = Instance.new("Frame")
+        Frame.Size = UDim2.new(0, 250, 0, 150)
+        Frame.Position = UDim2.new(0.5, -125, 0.5, -75)
+        Frame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        Frame.BorderSizePixel = 0
+        Frame.Active = true
+        Frame.Draggable = true
+        Frame.Parent = ScreenGui
+
+        local UICorner = Instance.new("UICorner")
+        UICorner.CornerRadius = UDim.new(0, 8)
+        UICorner.Parent = Frame
+
+        local Title = Instance.new("TextLabel")
+        Title.Size = UDim2.new(1, 0, 0, 30)
+        Title.BackgroundTransparency = 1
+        Title.Text = "Teleport / Spectate"
+        Title.TextColor3 = Color3.new(0, 0, 0)
+        Title.Font = Enum.Font.GothamBold
+        Title.TextSize = 18
+        Title.Parent = Frame
+
+        local TextBox = Instance.new("TextBox")
+        TextBox.Size = UDim2.new(1, -20, 0, 30)
+        TextBox.Position = UDim2.new(0, 10, 0, 40)
+        TextBox.PlaceholderText = "Digite o nome do jogador"
+        TextBox.Text = ""
+        TextBox.ClearTextOnFocus = false
+        TextBox.TextColor3 = Color3.new(0, 0, 0)
+        TextBox.BackgroundColor3 = Color3.fromRGB(240, 240, 245)
+        TextBox.BorderSizePixel = 0
+        TextBox.Parent = Frame
+
+        local TextBoxCorner = Instance.new("UICorner")
+        TextBoxCorner.CornerRadius = UDim.new(0, 6)
+        TextBoxCorner.Parent = TextBox
+
+        local function GetPlayerByName(name)
+            name = name:lower()
+            for _, player in ipairs(Players:GetPlayers()) do
+                if player.Name:lower():sub(1, #name) == name or player.DisplayName:lower():sub(1, #name) == name then
+                    return player
+                end
+            end
+            return nil
+        end
+
+        local TeleportButton = Instance.new("TextButton")
+        TeleportButton.Size = UDim2.new(0.45, 0, 0, 30)
+        TeleportButton.Position = UDim2.new(0.05, 0, 0, 80)
+        TeleportButton.Text = "Teleportar"
+        TeleportButton.BackgroundColor3 = Color3.fromRGB(0, 100, 200)
+        TeleportButton.TextColor3 = Color3.new(1, 1, 1)
+        TeleportButton.Font = Enum.Font.GothamBold
+        TeleportButton.TextSize = 14
+        TeleportButton.Parent = Frame
+
+        local TeleportCorner = Instance.new("UICorner")
+        TeleportCorner.CornerRadius = UDim.new(0, 6)
+        TeleportCorner.Parent = TeleportButton
+
+        local SpectateButton = Instance.new("TextButton")
+        SpectateButton.Size = UDim2.new(0.45, 0, 0, 30)
+        SpectateButton.Position = UDim2.new(0.5, 0, 0, 80)
+        SpectateButton.Text = "Espectar"
+        SpectateButton.BackgroundColor3 = Color3.fromRGB(255, 140, 0)
+        SpectateButton.TextColor3 = Color3.new(1, 1, 1)
+        SpectateButton.Font = Enum.Font.GothamBold
+        SpectateButton.TextSize = 14
+        SpectateButton.Parent = Frame
+
+        local SpectateCorner = Instance.new("UICorner")
+        SpectateCorner.CornerRadius = UDim.new(0, 6)
+        SpectateCorner.Parent = SpectateButton
+
+        local Spectating = false
+        local SpectateTarget = nil
+
+        TeleportButton.MouseButton1Click:Connect(function()
+            local target = GetPlayerByName(TextBox.Text)
+            if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+                local char = Player.Character
+                if char and char:FindFirstChild("HumanoidRootPart") then
+                    char.HumanoidRootPart.CFrame = target.Character.HumanoidRootPart.CFrame + Vector3.new(0, 3, 0)
+                    notificar("Teleporte", "Teleportado para: " .. target.Name, 3)
+                end
+            else
+                notificar("Erro", "Jogador nÃ£o encontrado!", 3)
+            end
+        end)
+
+        SpectateButton.MouseButton1Click:Connect(function()
+            local target = GetPlayerByName(TextBox.Text)
+            if target and target.Character then
+                Spectating = not Spectating
+                SpectateTarget = target
+                
+                if Spectating then
+                    workspace.CurrentCamera.CameraSubject = target.Character:FindFirstChildOfClass("Humanoid")
+                    notificar("Espectar", "Espectando: " .. target.Name, 3)
+                else
+                    local char = Player.Character
+                    if char then
+                        workspace.CurrentCamera.CameraSubject = char:FindFirstChildOfClass("Humanoid")
+                    end
+                    notificar("Espectar", "Espectar desativado", 3)
+                end
+            else
+                notificar("Erro", "Jogador nÃ£o encontrado!", 3)
+            end
+        end)
+        
+        notificar("Teleporte", "GUI de Teleporte/Espectar aberta!", 3)
+    else
+        notificar("Teleporte", "GUI jÃ¡ estÃ¡ aberta!", 3)
+    end
+end
+
+-- Sistema Nitro para VeÃ­culos
+local function getCurrentVehicleSeat()
+    local character = Players.LocalPlayer.Character
+    if not character or not character:FindFirstChild("Humanoid") then
+        return nil
+    end
+    
+    local humanoid = character.Humanoid
+    if humanoid.SeatPart and humanoid.SeatPart:IsA("VehicleSeat") then
+        return humanoid.SeatPart
+    end
+    return nil
+end
+
+local function getCarFromSeat(seat)
+    if not seat then return nil end
+    
+    local car = seat.Parent
+    while car and car ~= workspace do
+        local seats = 0
+        local parts = 0
+        for _, child in pairs(car:GetChildren()) do
+            if child:IsA("VehicleSeat") or child:IsA("Seat") then
+                seats = seats + 1
+            elseif child:IsA("BasePart") then
+                parts = parts + 1
+            end
+        end
+        
+        if seats >= 1 and parts >= 3 then
+            return car
+        end
+        
+        car = car.Parent
+    end
+    
+    return seat.Parent
+end
+
+local function nitroMethod1(seat)
+    local car = getCarFromSeat(seat)
+    if not car then return false end
+    
+    local success = pcall(function()
+        local mainPart = nil
+        local maxSize = 0
+        
+        for _, part in pairs(car:GetChildren()) do
+            if part:IsA("BasePart") and part ~= seat then
+                local size = part.Size.Magnitude
+                if size > maxSize then
+                    maxSize = size
+                    mainPart = part
+                end
+            end
+        end
+        
+        if not mainPart then mainPart = seat end
+        
+        for _, obj in pairs(mainPart:GetChildren()) do
+            if obj:IsA("BodyVelocity") then
+                obj:Destroy()
+            end
+        end
+        
+        local bodyVel = Instance.new("BodyVelocity")
+        bodyVel.MaxForce = Vector3.new(4000, 0, 4000)
+        bodyVel.Velocity = mainPart.CFrame.LookVector * forcaNitro
+        bodyVel.Parent = mainPart
+        
+        game:GetService("Debris"):AddItem(bodyVel, 0.5)
+    end)
+    
+    return success
+end
+
+local function nitroMethod2(seat)
+    local car = getCarFromSeat(seat)
+    if not car then return false end
+    
+    local success = pcall(function()
+        for _, part in pairs(car:GetChildren()) do
+            if part:IsA("BasePart") then
+                local currentVel = part.AssemblyLinearVelocity
+                part.AssemblyLinearVelocity = currentVel + (part.CFrame.LookVector * forcaNitro)
+            end
+        end
+    end)
+    
+    return success
+end
+
+local function nitroMethod3(seat)
+    local success = pcall(function()
+        local bodyVel = Instance.new("BodyVelocity")
+        bodyVel.MaxForce = Vector3.new(math.huge, 0, math.huge)
+        bodyVel.Velocity = seat.CFrame.LookVector * forcaNitro
+        bodyVel.Parent = seat
+        
+        game:GetService("Debris"):AddItem(bodyVel, 0.3)
+    end)
+    
+    return success
+end
+
+local function ativarNitro()
+    local seat = getCurrentVehicleSeat()
+    if not seat then
+        notificar("Nitro", "Entre em um veÃ­culo primeiro!", 3)
+        return
+    end
+    
+    nitroMethod1(seat)
+    wait(0.1)
+    nitroMethod2(seat)
+    wait(0.1)
+    nitroMethod3(seat)
+    
+    notificar("Nitro", "Nitro ativado!", 2)
+end
+
+local function toggleNitroAutomatico(ativado)
+    nitroAtivado = ativado
+    
+    if nitroAtivado then
+        if nitroConnection then
+            nitroConnection:Disconnect()
+        end
+        
+        -- CompatÃ­vel com mobile e PC
+        if isMobile then
+            -- Para mobile: criar botÃ£o na tela
+            local nitroButton = Instance.new("TextButton")
+            nitroButton.Name = "NitroButtonMobile"
+            nitroButton.Parent = screenGui
+            nitroButton.Size = UDim2.new(0, 80, 0, 80)
+            nitroButton.Position = UDim2.new(1, -100, 1, -100)
+            nitroButton.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+            nitroButton.Text = "NITRO"
+            nitroButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+            nitroButton.TextSize = 16
+            nitroButton.ZIndex = 1000
+            
+            local corner = Instance.new("UICorner")
+            corner.CornerRadius = UDim.new(0, 20)
+            corner.Parent = nitroButton
+            
+            nitroButton.MouseButton1Click:Connect(function()
+                ativarNitro()
+            end)
+            
+            nitroConnection = nitroButton
+        else
+            -- Para PC: usar tecla N
+            nitroConnection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+                if gameProcessed then return end
+                
+                if input.KeyCode == Enum.KeyCode.N then
+                    ativarNitro()
+                end
+            end)
+        end
+        
+        notificar("Nitro", "Nitro automÃ¡tico ativado!", 3)
+    else
+        if nitroConnection then
+            if isMobile then
+                -- Remover botÃ£o do mobile
+                if nitroConnection:IsA("TextButton") then
+                    nitroConnection:Destroy()
+                end
+            else
+                -- Desconectar evento do PC
+                nitroConnection:Disconnect()
+            end
+            nitroConnection = nil
+        end
+        notificar("Nitro", "Nitro automÃ¡tico desativado!", 3)
+    end
+end
+
+-- Inicializar sistemas
+for _, p in ipairs(Players:GetPlayers()) do
+    createESP(p)
+end
+Players.PlayerAdded:Connect(createESP)
+Players.PlayerRemoving:Connect(function(player)
+    if ESPs[player] then
+        for _, drawing in pairs(ESPs[player]) do
+            drawing:Remove()
+        end
+        ESPs[player] = nil
+    end
+end)
+
+RunService.RenderStepped:Connect(updateESPBox)
+
+-- Quando o player respawnar, aplicar hitbox se estiver ativo
+Player.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    if hitboxAtivado then
+        aplicarHitbox()
+    end
+end)
+
+-- FunÃ§Ã£o para trocar de aba
+local function trocarAba(nomeAba)
+    abaAtual = nomeAba
+    nomeaba.Text = nomeAba
+    pesquisar.Text = ""
+
+    for _, child in pairs(ScrollFrame:GetChildren()) do    
+        if child:IsA("Frame") then child:Destroy() end    
+    end    
+    
+    opcoes = {}        
+    
+    if nomeAba == "Inicio" then        
+        criarBotao("BotÃ£o de Teste", function()         
+            notificar("Teste", "BotÃ£o clicado com sucesso!", 3)         
+        end)        
+        criarToggle("Toggle de Teste", function(ativado)         
+            if ativado then        
+                notificar("Teste", "Toggle ativado!", 3)        
+            else        
+                notificar("Teste", "Toggle desativado!", 3)        
+            end        
+        end)        
+        criarSlider("Slider de Teste", 0, 100, function(valor)         
+            notificar("Teste", "Valor do slider: " .. valor, 2)         
+        end)        
+        criarDropdown("Dropdown de Teste", {"OpÃ§Ã£o 1", "OpÃ§Ã£o 2", "OpÃ§Ã£o 3", "OpÃ§Ã£o 4"}, function(opcao, index)         
+            notificar("Teste", "Selecionado: " .. opcao, 3)         
+        end)
+        
+        -- Fly na aba Inicio
+        criarBotao("Fly (PC - E)", function()
+            toggleFly()
+        end)
+        
+    elseif nomeAba == "Combate" then        
+        criarToggle("Auto TP Safe", function(ativado)  
+            protecaoVidaAtiva = ativado  
+            if ativado then  
+                monitorarVida()  
+                notificar("ProteÃ§Ã£o de Vida", "Ativada! TeleportarÃ¡ se vida â‰¤ 35.", 3)  
+            else  
+                notificar("ProteÃ§Ã£o de Vida", "Desativada!", 3)  
+            end  
+        end)  
+        
+        criarToggle("Auto CL", function(ativado)  
+            autoCL = ativado  
+            if ativado then  
+                iniciarAutoCL()  
+            end  
+            notificar("Auto CL", ativado and "Ativado!" or "Desativado!", 2)  
+        end)  
+        
+        criarToggle("Anti Queda", function(ativado)  
+            antiQuedaAtivo = ativado  
+            if ativado then  
+                aplicarAntiQeda()  
+            else  
+                if antiQuedaCon then   
+                    antiQuedaCon:Disconnect()   
+                    antiQuedaCon = nil   
+                end  
+            end  
+            notificar("Anti Queda", ativado and "Ativado!" or "Desativado!", 2)  
+        end)
+        
+        -- Hitbox MELHORADO na aba Combate
+        criarToggle("Hitbox Expandido", function(ativado)
+            toggleHitbox(ativado)
+        end)
+        
+        criarSlider("Tamanho Hitbox", 5, 20, function(valor)
+            hitboxSize = Vector3.new(valor, valor, valor)
+            if hitboxAtivado then
+                aplicarHitbox()
+            end
+            notificar("Hitbox", "Tamanho ajustado para: " .. valor, 2)
+        end)
+        
+    elseif nomeAba == "Esp's" then        
+        criarToggle("ESP Nome", function(ativado) toggleESP("Nome") end)  
+        criarToggle("ESP Team", function(ativado) toggleESP("Team") end)  
+        criarToggle("ESP Vida", function(ativado) toggleESP("Vida") end)  
+        criarToggle("ESP Corpo", function(ativado) toggleESP("Corpo") end)  
+        
+        -- ESP InventÃ¡rio atualizado
+        criarToggle("ESP InventÃ¡rio", function(ativado)
+            toggleInventoryESP(ativado)
+            notificar("ESP InventÃ¡rio", ativado and "Ativado!" or "Desativado!", 2)
+        end)
+        
+        criarToggle("ESP Staff", function(ativado) toggleESP("Staff") end)
+        
+        -- ESP Box
+        criarToggle("ESP Box (Drawing)", function(ativado)
+            espEnabled = ativado
+            notificar("ESP Box", ativado and "Ativado!" or "Desativado!", 2)
+        end)
+        
+    elseif nomeAba == "Aimbots" then
+        -- Aimbot MELHORADO com Team Check, Wall Check e Kill Check
+        criarBotao("Aimbot Melhorado (Q)", function()  
+            iniciarAimbotMelhorado()  
+        end)  
+        
+        -- Slider para forÃ§a do aimbot
+        criarSlider("SuavizaÃ§Ã£o Aimbot", 1, 10, function(valor)
+            notificar("Aimbot", "SuavizaÃ§Ã£o ajustada para: " .. (valor/10), 2)
+        end)
+        
+        criarSlider("FOV Aimbot", 10, 100, function(valor)
+            notificar("Aimbot", "FOV ajustado para: " .. valor, 2)
+        end)
+        
+    elseif nomeAba == "+Revistar" then        
+        criarToggle("Auto Revistar+TP", function(ativado)  
+            revistarAtivo = ativado  
+            teleportAtivo = ativado  
+            notificar("Auto Revistar", ativado and "Ativado!" or "Desativado!", 2)  
+        end)  
+        
+    elseif nomeAba == "Teleportes" then  
+        -- BotÃ£o para abrir GUI de Teleporte/Spectate
+        criarBotao("Abrir GUI Teleporte", function()
+            criarTeleportSpectateGUI()
+        end)
+        
+        for _, tp in ipairs(teleportes) do  
+            criarBotao(tp[1], function()  
+                local char = Player.Character  
+                if char and char:FindFirstChild("HumanoidRootPart") then  
+                    char.HumanoidRootPart.CFrame = tp[2] + Vector3.new(0, 3, 0)  
+                    notificar("Teleporte", "Teleportado para: "..tp[1], 2)  
+                end  
+            end)  
+        end  
+        
+    elseif nomeAba == "VeÃ­culo" then
+        -- Sistema Nitro na aba VeÃ­culo
+        criarToggle("Nitro AutomÃ¡tico", function(ativado)
+            toggleNitroAutomatico(ativado)
+        end)
+        
+        criarSlider("ForÃ§a do Nitro", 50, 300, function(valor)
+            forcaNitro = valor
+            notificar("Nitro", "ForÃ§a ajustada para: " .. valor, 2)
+        end)
+        
+        criarBotao("Ativar Nitro (Uma vez)", function()
+            ativarNitro()
+        end)
+        
+    elseif nomeAba == "Farm" then
+        -- APENAS OS 2 FARMS SOLICITADOS
+        criarBotao("Farm Gari", function()
+            iniciarFarmGari()
+        end)
+        
+        criarBotao("Farm GÃ¡s", function()
+            iniciarFarmGas()
+        end)
+        
+    elseif nomeAba == "ConfiguraÃ§Ãµes" then        
+        criarToggle("Som", function(ativado)         
+            notificar("ConfiguraÃ§Ãµes", ativado and "Som ativado!" or "Som desativado!", 3)        
+        end)  
+        
+    elseif nomeAba == "Extras" then        
+        criarBotao("Efeito Visual", function()         
+            notificar("Extras", "Efeito Visual ativado!", 3)         
+        end)
+        
+        -- Noclip na aba Extras
+        criarToggle("Noclip", function(ativado)
+            if ativado then
+                ativarNoclip()
+            else
+                desativarNoclip()
+            end
+            notificar("Noclip", ativado and "Ativado!" or "Desativado!", 2)
+        end)
+    end    
+    
+    task.wait(0.1)    
+    ScrollFrame.CanvasSize = UDim2.new(0, 0, 0, UIListLayout.AbsoluteContentSize.Y + 20)
+end
+
+-- Conectar botÃµes das abas
+local botoesAba = {inicio, combate, esp, aimbots, revistar, teleporte, veiculo, farm, novaAba1, novaAba2}
+local nomesAba = {"Inicio", "Combate", "Esp's", "Aimbots", "+Revistar", "Teleportes", "VeÃ­culo", "Farm", "ConfiguraÃ§Ãµes", "Extras"}
+
+for i, botao in ipairs(botoesAba) do
+    botao.MouseButton1Click:Connect(function()
+        animacaoMexer(botao)
+        trocarAba(nomesAba[i])
+    end)
+end
+
+-- Configurar eventos
+abaLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    selecionaraba.CanvasSize = UDim2.new(0, 0, 0, abaLayout.AbsoluteContentSize.Y + 20)
+end)
+
+fechar.MouseButton1Click:Connect(function()
+    animacaoMexer(fechar)
+    notificar("Ice Menu", "Fechando menu!", 1)
+    task.wait(0.1)
+    screenGui:Destroy()
+end)
+
+local posicaoOriginal = mainContainer.Position
+estaMinimizado = false
+
+minimizar.MouseButton1Click:Connect(function()
+    animacaoMexer(minimizar)
+    estaMinimizado = not estaMinimizado
+
+    if estaMinimizado then    
+        posicaoOriginal = mainContainer.Position    
+        selecionaraba.Visible = false    
+        abaexemplo.Visible = false    
+        enfeite_2.Visible = false    
+        pesquisar.Visible = false    
+        lupa.Visible = false    
+        nomeaba.Visible = false    
+        coisasdaaba.Position = UDim2.new(0, 150 * scaleMultiplier, 0, 0)    
+        coisasdaaba.Size = UDim2.new(0, 100 * scaleMultiplier, 0, 80 * scaleMultiplier)    
+        minimizar.Position = UDim2.new(0.25, 0, 0.3, 0)    
+        minimizar.Size = UDim2.new(0, 30 * scaleMultiplier, 0, 30 * scaleMultiplier)    
+        minimizar.Text = "+"    
+        fechar.Position = UDim2.new(0.65, 0, 0.3, 0)    
+        fechar.Size = UDim2.new(0, 30 * scaleMultiplier, 0, 30 * scaleMultiplier)    
+        dragFrame.Size = UDim2.new(1, 0, 1, 0)    
+        
+        mainContainer:TweenPosition(    
+            UDim2.new(0.5, 0, 0.1, 0),    
+            Enum.EasingDirection.Out,    
+            Enum.EasingStyle.Quad,    
+            0.3,    
+            true,    
+            function()    
+                mainContainer:TweenSize(    
+                    UDim2.new(0, 250 * scaleMultiplier, 0, 80 * scaleMultiplier),    
+                    Enum.EasingDirection.Out,    
+                    Enum.EasingStyle.Back,    
+                    0.4,    
+                    true    
+                )    
+            end    
+        )    
+    else    
+        selecionaraba.Visible = true    
+        abaexemplo.Visible = true    
+        enfeite_2.Visible = true    
+        pesquisar.Visible = true    
+        lupa.Visible = true    
+        nomeaba.Visible = true    
+        coisasdaaba.Position = UDim2.new(0.2, 0, 0, 0)    
+        coisasdaaba.Size = UDim2.new(0, 600 * scaleMultiplier, 0, 60 * scaleMultiplier)    
+        minimizar.Position = UDim2.new(0.78, 0, 0.15, 0)    
+        minimizar.Size = UDim2.new(0, 30 * scaleMultiplier, 0, 30 * scaleMultiplier)    
+        minimizar.Text = "-"    
+        fechar.Position = UDim2.new(0.85, 0, 0.15, 0)    
+        fechar.Size = UDim2.new(0, 30 * scaleMultiplier, 0, 30 * scaleMultiplier)    
+        dragFrame.Size = UDim2.new(1, 0, 0, 60)    
+        
+        mainContainer:TweenSize(    
+            UDim2.new(0, 750 * scaleMultiplier, 0, 500 * scaleMultiplier),    
+            Enum.EasingDirection.Out,    
+            Enum.EasingStyle.Back,    
+            0.4,    
+            true,    
+            function()    
+                mainContainer:TweenPosition(    
+                    posicaoOriginal,    
+                    Enum.EasingDirection.Out,    
+                    Enum.EasingStyle.Quad,    
+                    0.3,    
+                    true    
+                )    
+            end    
+        )    
+    end
+end)
+
+iceimagem.MouseButton1Click:Connect(function()
+    if estaMinimizado then
+        animacaoMexer(iceimagem)
+        estaMinimizado = false
+        selecionaraba.Visible = true
+        abaexemplo.Visible = true
+        enfeite_2.Visible = true
+        pesquisar.Visible = true
+        lupa.Visible = true
+        nomeaba.Visible = true
+        coisasdaaba.Position = UDim2.new(0.2, 0, 0, 0)
+        coisasdaaba.Size = UDim2.new(0, 600 * scaleMultiplier, 0, 60 * scaleMultiplier)
+        minimizar.Position = UDim2.new(0.78, 0, 0.15, 0)
+        minimizar.Size = UDim2.new(0, 30 * scaleMultiplier, 0, 30 * scaleMultiplier)
+        minimizar.Text = "-"
+        fechar.Position = UDim2.new(0.85, 0, 0.15, 0)
+        fechar.Size = UDim2.new(0, 30 * scaleMultiplier, 0, 30 * scaleMultiplier)
+        dragFrame.Size = UDim2.new(1, 0, 0, 60)
+
+        mainContainer:TweenSize(  
+            UDim2.new(0, 750 * scaleMultiplier, 0, 500 * scaleMultiplier),  
+            Enum.EasingDirection.Out,  
+            Enum.EasingStyle.Back,  
+            0.4,  
+            true,  
+            function()  
+                mainContainer:TweenPosition(  
+                    posicaoOriginal,  
+                    Enum.EasingDirection.Out,  
+                    Enum.EasingStyle.Quad,  
+                    0.3,  
+                    true  
+                )  
+            end  
+        )  
+    end
+end)
+
+-- Tecla de atalho
+UserInputService.InputBegan:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.F9 then
+        guiVisivel = not guiVisivel
+        mainContainer.Visible = guiVisivel
+        if guiVisivel then
+            notificar("Ice Menu", "Menu visÃ­vel! ðŸ§Š", 2)
+        else
+            notificar("Ice Menu", "Menu oculto! ðŸ§Š", 2)
+        end
+    end
+end)
+
+-- InicializaÃ§Ã£o
+wait(0.5)
+notificar("Ice Menu", "Interface mais larga com animaÃ§Ãµes! ðŸ§Š\nPressione F9 para mostrar/ocultar", 5)
+trocarAba("Inicio")
+
+UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    ScrollFrame.CanvasSize = UDim2.new(0, 0, 0, UIListLayout.AbsoluteContentSize.Y + 20)
+end)
+
+-- Conectar eventos de personagem
+Player.CharacterAdded:Connect(function()
+    if protecaoVidaAtiva then
+        monitorarVida()
+    end
+    if autoCL then
+        iniciarAutoCL()
+    end
+end)
+
+if Player.Character then
+    if protecaoVidaAtiva then
+        monitorarVida()
+    end
+    if autoCL then
+        iniciarAutoCL()
+    end
+end
